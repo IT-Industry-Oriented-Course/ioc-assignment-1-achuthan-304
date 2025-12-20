@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinical Workflow Agent</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 1rem;
+            padding: 1rem;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+            height: calc(100vh - 70px);
+        }
+
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            height: 100%;
+        }
+
+        .chat-window {
+            flex: 1;
+            background: var(--card-bg);
+            border-radius: 0.75rem;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            line-height: 1.5;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background-color: var(--primary);
+            color: white;
+            border-bottom-right-radius: 0.25rem;
+        }
+
+        .message.agent {
+            align-self: flex-start;
+            background-color: #f1f5f9;
+            border-bottom-left-radius: 0.25rem;
+        }
+
+        .input-area {
+            padding: 1rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 0.5rem;
+            background: var(--card-bg);
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-dark);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .panel-card {
+            background: var(--card-bg);
+            border-radius: 0.75rem;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-content {
+            padding: 1rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .log-entry {
+            font-size: 0.85rem;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .log-action {
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .log-details {
+            margin-top: 0.5rem;
+            background: #f8fafc;
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+            font-family: monospace;
+            font-size: 0.75rem;
+            white-space: pre-wrap;
+        }
+
+        .mode-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: var(--primary);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(16px);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 1rem;
+            background: #f1f5f9;
+            border-radius: 0.75rem;
+            align-self: flex-start;
+            width: fit-content;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: #94a3b8;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0);
+            }
+
+            40% {
+                transform: scale(1);
+            }
+        }
+
+        /* Action Card Styles */
+        .action-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            margin-top: 0.75rem;
+            overflow: hidden;
+        }
+
+        .action-header {
+            background: #f8fafc;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .action-body {
+            padding: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .data-label {
+            color: var(--text-muted);
+        }
+
+        .data-value {
+            font-weight: 500;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>🏥 Clinical Workflow Agent</h1>
+        <div class="mode-toggle">
+            <span>Dry Run</span>
+            <label class="switch">
+                <input type="checkbox" id="modeSwitch" checked>
+                <span class="slider"></span>
+            </label>
+            <span>Live Mode</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="main-panel">
+            <div class="chat-window">
+                <div class="messages" id="messages">
+                    <div class="message agent">
+                        Hello! I'm your Clinical Workflow Assistant. I can help you with patient lookups, insurance
+                        checks, and appointment scheduling. How can I assist you today?
+                    </div>
+                </div>
+                <div class="input-area">
+                    <input type="text" id="userInput"
+                        placeholder="e.g., Book an appointment for Ravi Kumar in Cardiology..." autocomplete="off">
+                    <button id="sendBtn">Send</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="panel-card" style="flex: 1;">
+                <div class="panel-header">
+                    Audit Log
+                    <span style="font-size: 0.7rem; opacity: 0.7;">REAL-TIME</span>
+                </div>
+                <div class="panel-content" id="auditLog">
+                    <!-- Logs will appear here -->
+                    border-radius: 0.25rem;
+                    font-family: monospace;
+                    font-size: 0.75rem;
+                    white-space: pre-wrap;
+                    }
+
+                    .mode-toggle {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.5rem;
+                    font-size: 0.9rem;
+                    }
+
+                    .switch {
+                    position: relative;
+                    display: inline-block;
+                    width: 40px;
+                    height: 24px;
+                    }
+
+                    .switch input {
+                    opacity: 0;
+                    width: 0;
+                    height: 0;
+                    }
+
+                    .slider {
+                    position: absolute;
+                    cursor: pointer;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
+                    background-color: #cbd5e1;
+                    transition: .4s;
+                    border-radius: 24px;
+                    }
+
+                    .slider:before {
+                    position: absolute;
+                    content: "";
+                    height: 18px;
+                    width: 18px;
+                    left: 3px;
+                    bottom: 3px;
+                    background-color: white;
+                    transition: .4s;
+                    border-radius: 50%;
+                    }
+
+                    input:checked+.slider {
+                    background-color: var(--primary);
+                    }
+
+                    input:checked+.slider:before {
+                    transform: translateX(16px);
+                    }
+
+                    .status-badge {
+                    display: inline-block;
+                    padding: 0.25rem 0.5rem;
+                    border-radius: 999px;
+                    font-size: 0.75rem;
+                    font-weight: 600;
+                    text-transform: uppercase;
+                    }
+
+                    .status-success {
+                    background: #dcfce7;
+                    color: #166534;
+                    }
+
+                    .status-error {
+                    background: #fee2e2;
+                    color: #991b1b;
+                    }
+
+                    .typing-indicator {
+                    display: flex;
+                    gap: 4px;
+                    padding: 1rem;
+                    background: #f1f5f9;
+                    border-radius: 0.75rem;
+                    align-self: flex-start;
+                    width: fit-content;
+                    }
+
+                    .dot {
+                    width: 8px;
+                    height: 8px;
+                    background: #94a3b8;
+                    border-radius: 50%;
+                    animation: bounce 1.4s infinite ease-in-out both;
+                    }
+
+                    .dot:nth-child(1) {
+                    animation-delay: -0.32s;
+                    }
+
+                    .dot:nth-child(2) {
+                    animation-delay: -0.16s;
+                    }
+
+                    @keyframes bounce {
+
+                    0%,
+                    80%,
+                    100% {
+                    transform: scale(0);
+                    }
+
+                    40% {
+                    transform: scale(1);
+                    }
+                    }
+
+                    /* Action Card Styles */
+                    .action-card {
+                    background: white;
+                    border: 1px solid var(--border);
+                    border-radius: 0.5rem;
+                    margin-top: 0.75rem;
+                    overflow: hidden;
+                    }
+
+                    .action-header {
+                    background: #f8fafc;
+                    padding: 0.5rem 0.75rem;
+                    font-size: 0.85rem;
+                    font-weight: 600;
+                    border-bottom: 1px solid var(--border);
+                    display: flex;
+                    justify-content: space-between;
+                    }
+
+                    .action-body {
+                    padding: 0.75rem;
+                    font-size: 0.9rem;
+                    }
+
+                    .data-grid {
+                    display: grid;
+                    grid-template-columns: auto 1fr;
+                    gap: 0.5rem 1rem;
+                    font-size: 0.85rem;
+                    }
+
+                    .data-label {
+                    color: var(--text-muted);
+                    }
+
+                    .data-value {
+                    font-weight: 500;
+                    }
+                    </style>
+                    </head>
+
+                    <body>
+                        <header>
+                            <h1>🏥 Clinical Workflow Agent</h1>
+                            <div class="mode-toggle">
+                                <span>Dry Run</span>
+                                <label class="switch">
+                                    <input type="checkbox" id="modeSwitch" checked>
+                                    <span class="slider"></span>
+                                </label>
+                                <span>Live Mode</span>
+                            </div>
+                        </header>
+
+                        <div class="container">
+                            <div class="main-panel">
+                                <div class="chat-window">
+                                    <div class="messages" id="messages">
+                                        <div class="message agent">
+                                            Hello! I'm your Clinical Workflow Assistant. I can help you with patient
+                                            lookups, insurance
+                                            checks, and appointment scheduling. How can I assist you today?
+                                        </div>
+                                    </div>
+                                    <div class="input-area">
+                                        <input type="text" id="userInput"
+                                            placeholder="e.g., Book an appointment for Ravi Kumar in Cardiology..."
+                                            autocomplete="off">
+                                        <button id="sendBtn">Send</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="side-panel">
+                                <div class="panel-card" style="flex: 1;">
+                                    <div class="panel-header">
+                                        Audit Log
+                                        <span style="font-size: 0.7rem; opacity: 0.7;">REAL-TIME</span>
+                                    </div>
+                                    <div class="panel-content" id="auditLog">
+                                        <!-- Logs will appear here -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <script>
+                            const messagesDiv = document.getElementById('messages');
+                            const userInput = document.getElementById('userInput');
+                            const sendBtn = document.getElementById('sendBtn');
+                            const modeSwitch = document.getElementById('modeSwitch');
+                            const auditLogDiv = document.getElementById('auditLog');
+
+                            // Generate Session ID
+                            const sessionId = crypto.randomUUID();
+                            console.log("Session ID:", sessionId);
+
+                            // Initial fetch of logs
+                            fetchLogs();
+                            setInterval(fetchLogs, 2000);
+
+                            function addMessage(text, type, html = false) {
+                                const div = document.createElement('div');
+                                div.className = `message ${type}`;
+                                if (html) div.innerHTML = text;
+                                else div.textContent = text;
+                                messagesDiv.appendChild(div);
+                                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                            }
+
+                            function addTypingIndicator() {
+                                const div = document.createElement('div');
+                                div.className = 'typing-indicator';
+                                div.id = 'typing';
+                                div.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+                                messagesDiv.appendChild(div);
+                                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                            }
+
+                            function removeTypingIndicator() {
+                                const el = document.getElementById('typing');
+                                if (el) el.remove();
+                            }
+
+                            function renderActionCard(action) {
+                                const success = action.success;
+                                const icon = success ? '✅' : '❌';
+                                const data = action.data || action.error;
+
+                                let content = '';
+                                if (typeof data === 'object') {
+                                    content = '<div class="data-grid">';
+                                    for (const [key, value] of Object.entries(data)) {
+                                        if (key === 'slots' && Array.isArray(value)) {
+                                            content += `<div class="data-label">Available Slots:</div><div class="data-value">`;
+                                            value.forEach(slot => {
+                                                content += `<div class="slot-item" style="margin-bottom: 4px;">🕒 ${slot.datetime} <small style="color: #64748b;">(👨‍⚕️ ${slot.doctor})</small></div>`;
+                                            });
+                                            content += `</div>`;
+                                        } else {
+                                            content += `<div class="data-label">${key}:</div><div class="data-value">${value}</div>`;
+                                        }
+                                    }
+                                    content += '</div>';
+                                } else {
+                                    content = data;
+                                }
+
+                                return `
+                <div class="action-card">
+                    <div class="action-header">
+                        <span>${icon} ${action.action}</span>
+                    </div>
+                    <div class="action-body">
+                        ${content}
+                    </div>
+                </div>
+            `;
+                            }
+
+                            async function handleSend() {
+                                const text = userInput.value.trim();
+                                if (!text) return;
+
+                                addMessage(text, 'user');
+                                userInput.value = '';
+                                userInput.disabled = true;
+                                sendBtn.disabled = true;
+                                addTypingIndicator();
+
+                                try {
+                                    const mode = modeSwitch.checked ? 'live' : 'dry-run';
+                                    const response = await fetch('/api/process', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                            user_input: text,
+                                            mode: mode,
+                                            session_id: sessionId
+                                        })
+                                    });
+
+                                    const data = await response.json();
+                                    removeTypingIndicator();
+
+                                    if (data.status === 'refused') {
+                                        addMessage(`⚠️ I cannot fulfill that request. Reason: ${data.reason}`, 'agent');
+                                    } else {
+                                        let responseHtml = `<strong>Request Completed</strong>`;
+
+                                        if (data.actions_taken && data.actions_taken.length > 0) {
+                                            data.actions_taken.forEach(action => {
+                                                responseHtml += renderActionCard(action);
+                                            });
+                                        } else {
+                                            responseHtml += `<p>No specific actions were required.</p>`;
+                                        }
+
+                                        addMessage(responseHtml, 'agent', true);
+                                    }
+
+                                    // Refresh logs immediately
+                                    fetchLogs();
+
+                                } catch (error) {
+                                    removeTypingIndicator();
+                                    addMessage(`Error: ${error.message}`, 'agent');
+                                } finally {
+                                    userInput.disabled = false;
+                                    sendBtn.disabled = false;
+                                    userInput.focus();
+                                }
+                            }
+
+                            async function fetchLogs() {
+                                try {
+                                    const res = await fetch('/api/audit_logs');
+                                    const logs = await res.json();
+
+                                    // Clear and rebuild logs (simple approach)
+                                    auditLogDiv.innerHTML = '';
+
+                                    logs.slice().reverse().forEach(log => {
+                                        const div = document.createElement('div');
+                                        div.className = 'log-entry';
+                                        const time = new Date(log.timestamp).toLocaleTimeString();
+                                        div.innerHTML = `
+                        <div class="log-time">${time}</div>
+                        <div class="log-action">
+                            <span class="status-badge ${log.type === 'error' ? 'status-error' : 'status-success'}" 
+                                  style="font-size: 0.6rem; padding: 2px 6px; margin-right: 6px;">
+                                ${log.type}
+                            </span>
+                            ${log.action}
+                        </div>
+                        <div class="log-details">${JSON.stringify(log.details, null, 2)}</div>
+                    `;
+                                        auditLogDiv.appendChild(div);
+                                    });
+                                } catch (e) {
+                                    console.error("Failed to fetch logs", e);
+                                }
+                            }
+
+                            sendBtn.addEventListener('click', handleSend);
+                            userInput.addEventListener('keypress', (e) => {
+                                if (e.key === 'Enter') handleSend();
+                            });
+                        </script>
+                    </body>
+
+</html>
